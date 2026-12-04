@@ -48,6 +48,11 @@ local function left_edge(node, row, col, line)
 			local kind = node:type()
 			if continuous[kind] then
 				return false
+			elseif kind == "ERROR" then
+				local text = unfinished(node, row, col)
+				if text ~= nil then
+					return text
+				end
 			elseif kind == "comment" then
 				local start_row, start_col = node:start()
 				if start_row == row and line:sub(start_col + 1, start_col + 2) == "//" then
