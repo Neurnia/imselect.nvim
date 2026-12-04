@@ -147,6 +147,9 @@ require("imselect").setup({
 
     -- 省略时接管所有文件类型。
     filetypes = { "typst" },
+
+    -- 开始或停止自动切换时提示。
+    notify = true,
 })
 ```
 
@@ -155,6 +158,7 @@ require("imselect").setup({
 设置 `filetypes` 后，进入匹配的缓冲区时开始接管输入法。离开这个范围时，如果输入法
 还处于临时 ASCII 状态，插件会恢复先前的输入法，随后停止切换。空列表表示所有缓冲区
 都不自动切换。
+设为 `notify = false` 可关闭启动和停止提示。
 
 ### 自定义 inspector
 

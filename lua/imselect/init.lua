@@ -3,6 +3,7 @@ local inspector = require("imselect.inspector")
 local util = require("imselect.util")
 local prev_cond, prev_mode_ascii
 local filetypes, initialize_driver
+local notify
 local active, focused = false, true
 if vim.g.imselect_enabled == nil then
 	vim.g.imselect_enabled = true
@@ -36,6 +37,7 @@ local default_opts = {
 		end
 	end,
 	focus_event = false,
+	notify = true,
 	---@type string[]?
 	filetypes = nil,
 	---@type Imselect.Inspector?
@@ -81,25 +83,37 @@ local function release_input()
 	end
 end
 
+local function set_active(value)
+	if active == value then
+		return
+	end
+	active = value
+	if not active then
+		release_input()
+	end
+	if notify then
+		vim.notify(active and "imselect: enabled" or "imselect: disabled", vim.log.levels.INFO)
+	end
+end
+
 M.update = function(force)
 	if not vim.g.imselect_enabled or (filetypes and not filetypes[vim.bo.filetype]) then
-		if active then
-			active = false
-			release_input()
-		end
+		set_active(false)
 		return
 	end
 	if not focused or not initialize_driver or not initialize_driver() then
 		return
 	end
 
-	active = true
+	set_active(true)
 	update_driver(force)
 end
 
 M.setup = util.once(function(opts)
 	opts = opts or {}
 	opts = vim.tbl_deep_extend("force", default_opts, opts)
+	assert(type(opts.notify) == "boolean", "notify must be a boolean")
+	notify = opts.notify
 	if opts.filetypes ~= nil then
 		assert(type(opts.filetypes) == "table" and vim.islist(opts.filetypes), "filetypes must be a list")
 		filetypes = {}
