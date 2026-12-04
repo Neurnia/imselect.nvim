@@ -24,12 +24,16 @@ package.preload["imselect.driver.test"] = function()
 end
 local first = vim.api.nvim_get_current_buf()
 local second = vim.api.nvim_create_buf(true, false)
+vim.bo[first].filetype = "lua"
+vim.bo[second].filetype = "lua"
 local imselect = require("imselect")
 imselect.set_inspector(function()
 	return false
 end, { buffer = second })
 imselect.setup({
 	driver = "test",
+	filetypes = { "lua", "text" },
+	notify = false,
 	inspector = function()
 		return true
 	end,
@@ -81,4 +85,16 @@ assert(vim.wait(1000, function()
 	return #events == 6
 end))
 assert(events[6] == "temp_ascii", "FileType must preserve buffer overrides")
+
+local outside = vim.api.nvim_create_buf(false, true)
+vim.api.nvim_set_current_buf(outside)
+vim.wait(20)
+assert(#events == 6, "leaving a managed filetype must keep the current input method")
+
+imselect.set_inspector(nil, { buffer = first })
+vim.api.nvim_set_current_buf(first)
+assert(vim.wait(1000, function()
+	return #events == 7
+end))
+assert(events[7] == "restore", "returning to managed prose must restore input")
 print("buffer switch: OK")

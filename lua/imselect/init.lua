@@ -75,21 +75,21 @@ local function update_driver(force)
 	prev_cond, prev_mode_ascii = new_state, mode_ascii
 end
 
-local function release_input()
-	local restore = prev_cond == false
+local function reset_input(restore)
+	restore = restore and prev_cond == false
 	prev_cond, prev_mode_ascii = nil, nil
 	if restore then
 		M.driver.restore()
 	end
 end
 
-local function set_active(value)
+local function set_active(value, restore)
 	if active == value then
 		return
 	end
 	active = value
 	if not active then
-		release_input()
+		reset_input(restore)
 	end
 	if notify then
 		vim.notify(active and "imselect: enabled" or "imselect: disabled", vim.log.levels.INFO)
@@ -97,8 +97,9 @@ local function set_active(value)
 end
 
 M.update = function(force)
-	if not vim.g.imselect_enabled or (filetypes and not filetypes[vim.bo.filetype]) then
-		set_active(false)
+	local enabled = vim.g.imselect_enabled
+	if not enabled or (filetypes and not filetypes[vim.bo.filetype]) then
+		set_active(false, not enabled)
 		return
 	end
 	if not focused or not initialize_driver or not initialize_driver() then
@@ -172,7 +173,7 @@ M.setup = util.once(function(opts)
 			callback = function()
 				focused = false
 				if active then
-					release_input()
+				reset_input(true)
 				end
 			end,
 		})

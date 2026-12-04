@@ -157,8 +157,8 @@ require("imselect").setup({
 Omit `driver` to use automatic detection.
 
 With `filetypes` set, imselect starts managing input when you enter a matching
-buffer. On leaving that scope, it restores any temporary ASCII state and stops
-switching. An empty list disables automatic switching in all buffers.
+buffer. On leaving that scope, it stops switching and keeps the current input
+method. An empty list disables automatic switching in all buffers.
 Set `notify = false` to silence the start and stop notifications.
 
 ### Custom inspectors
