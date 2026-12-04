@@ -145,10 +145,17 @@ require("imselect").setup({
 
     -- Enable to restore input when unfocused and resume automatic switching on focus.
     focus_event = false,
+
+    -- Omit to manage all filetypes.
+    filetypes = { "typst" },
 })
 ```
 
 Omit `driver` to use automatic detection.
+
+With `filetypes` set, imselect starts managing input when you enter a matching
+buffer. On leaving that scope, it restores any temporary ASCII state and stops
+switching. An empty list disables automatic switching in all buffers.
 
 ### Custom inspectors
 

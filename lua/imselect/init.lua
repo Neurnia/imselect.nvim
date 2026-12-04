@@ -2,7 +2,11 @@ local M = {}
 local inspector = require("imselect.inspector")
 local util = require("imselect.util")
 local prev_cond, prev_mode_ascii
-vim.g.imselect_enabled = true
+local filetypes, initialize_driver
+local active, focused = false, true
+if vim.g.imselect_enabled == nil then
+	vim.g.imselect_enabled = true
+end
 local default_opts = {
 	---@type string|false|fun(opts:table):(string|false|nil)
 	driver = function(opts)
@@ -32,6 +36,8 @@ local default_opts = {
 		end
 	end,
 	focus_event = false,
+	---@type string[]?
+	filetypes = nil,
 	---@type Imselect.Inspector?
 	inspector = nil,
 }
@@ -67,31 +73,65 @@ local function update_driver(force)
 	prev_cond, prev_mode_ascii = new_state, mode_ascii
 end
 
+local function release_input()
+	local restore = prev_cond == false
+	prev_cond, prev_mode_ascii = nil, nil
+	if restore then
+		M.driver.restore()
+	end
+end
+
 M.update = function(force)
-	if not vim.g.imselect_enabled then
+	if not vim.g.imselect_enabled or (filetypes and not filetypes[vim.bo.filetype]) then
+		if active then
+			active = false
+			release_input()
+		end
+		return
+	end
+	if not focused or not initialize_driver or not initialize_driver() then
 		return
 	end
 
+	active = true
 	update_driver(force)
 end
 
 M.setup = util.once(function(opts)
 	opts = opts or {}
 	opts = vim.tbl_deep_extend("force", default_opts, opts)
-	local driver_name = opts.driver
-	if type(driver_name) == "function" then
-		driver_name = driver_name(opts)
+	if opts.filetypes ~= nil then
+		assert(type(opts.filetypes) == "table" and vim.islist(opts.filetypes), "filetypes must be a list")
+		filetypes = {}
+		for _, filetype in ipairs(opts.filetypes) do
+			assert(type(filetype) == "string" and filetype ~= "", "each filetype must be a nonempty string")
+			filetypes[filetype] = true
+		end
 	end
-	if not driver_name then
+	if not opts.driver then
 		return
 	end
+	initialize_driver = util.once(function()
+		local driver_name = opts.driver
+		if type(driver_name) == "function" then
+			driver_name = driver_name(opts)
+		end
+		if not driver_name then
+			return false
+		end
+		---@type Imselect.Driver
+		M.driver = util.with_restore(require("imselect.driver." .. driver_name).setup(opts[driver_name] or {}))
+		return true
+	end)
+	if not filetypes and not initialize_driver() then
+		return
+	end
+
 	if opts.inspector ~= nil then
 		M.set_inspector(opts.inspector)
 	end
-	---@type Imselect.Driver
-	M.driver = util.with_restore(require("imselect.driver." .. driver_name).setup(opts[driver_name] or {}))
 	M.update(true)
-	vim.api.nvim_create_autocmd({ "BufEnter" }, {
+	vim.api.nvim_create_autocmd({ "BufEnter", "ModeChanged", "CursorMovedI", "TextChangedI" }, {
 		callback = function()
 			vim.schedule(function()
 				M.update()
@@ -105,16 +145,10 @@ M.setup = util.once(function(opts)
 			end)
 		end,
 	})
-	vim.api.nvim_create_autocmd({ "ModeChanged", "CursorMovedI", "TextChangedI" }, {
-		callback = function()
-			vim.schedule(function()
-				M.update()
-			end)
-		end,
-	})
 	if opts.focus_event then
 		vim.api.nvim_create_autocmd({ "FocusGained" }, {
 			callback = function()
+				focused = true
 				vim.schedule(function()
 					M.update(true)
 				end)
@@ -122,7 +156,10 @@ M.setup = util.once(function(opts)
 		})
 		vim.api.nvim_create_autocmd("FocusLost", {
 			callback = function()
-				M.driver.restore()
+				focused = false
+				if active then
+					release_input()
+				end
 			end,
 		})
 	end
