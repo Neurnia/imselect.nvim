@@ -92,6 +92,8 @@ Write a Chinese string, add comments, calculate a value in ASCII, and append ano
 In Markdown code blocks, code uses ASCII while comments and strings can still use your native input method.
 
 LaTeX filenames and unclassified arguments follow the surrounding text or math context.
+
+For Typst, see the [optional inspector](docs/extending.md#optional-typst-inspector).
 After an argument's closing bracket, switching follows the insertion point's new context immediately.
 
 Switching happens as you move the cursor or edit text, without leaving Insert mode.

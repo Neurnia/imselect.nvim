@@ -63,6 +63,18 @@ top-level `inspector` setup option, and `set_inspecter(bufnr, fn)` with
 into the inspector itself. For one scope, the last registration replaces the
 previous one.
 
+#### Optional Typst inspector
+
+With the Typst Tree-sitter parser installed, register the inspector for Typst buffers:
+
+```lua
+require("imselect").set_inspector(require("imselect.inspector.typst"), { filetype = "typst" })
+```
+
+Markup, content blocks, strings and comments restore the saved input method. Code,
+math, raw text and reference keys use ASCII. If the parser is unavailable, Insert
+mode restores the saved input method as usual.
+
 ### Custom drivers
 
 A driver module exports `setup(opts)` and returns either a state-based driver:
@@ -196,6 +208,17 @@ Buffer 覆盖在卸载、`:bdelete` 或 filetype 改变后仍保留，wipe 时�
 将 `set_inspecter(bufnr, fn)` 改为 `set_inspector(fn, { buffer = bufnr })`。
 基于 filetype 的 `condition` 和 `priority` 改用作用域注册；依赖光标上下文的判断
 放进 inspector 函数。同一作用域后注册的函数替换前一个。
+
+#### 可选的 Typst inspector
+
+安装 Typst 的 Tree-sitter parser 后，为 Typst 缓冲区注册 inspector：
+
+```lua
+require("imselect").set_inspector(require("imselect.inspector.typst"), { filetype = "typst" })
+```
+
+正文、内容块、字符串和注释恢复已保存的输入法。代码、公式、原始文本和引用键使用 ASCII。
+parser 不可用时，插入模式照常恢复已保存的输入法。
 
 ### 自定义驱动
 

@@ -92,6 +92,8 @@ require("imselect").setup()
 Markdown 代码块中，代码使用 ASCII，注释和字符串仍可使用中文输入法。
 
 LaTeX 文件名和无法识别用途的参数沿用外层正文或数学语境。
+
+Typst 编辑可启用[可选的 inspector](docs/extending.md#可选的-typst-inspector)。
 光标越过参数右括号后，立即按插入点的新语境切换。
 
 移动光标或编辑文本即可触发切换，无需退出 Insert 模式。
